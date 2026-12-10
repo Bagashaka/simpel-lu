@@ -1,7 +1,7 @@
-
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DashboardController;
 use Illuminate\Support\Facades\Route;
 
 // Halaman utama
@@ -11,19 +11,21 @@ Route::get('/', function () {
 
 // Route untuk pengguna yang belum login
 Route::middleware('guest')->group(function () {
+
     Route::get('/login', [AuthController::class, 'showLogin'])
         ->name('login');
 
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.process');
+
 });
 
 // Route untuk pengguna yang sudah login
 Route::middleware('auth')->group(function () {
 
-    Route::get('/dashboard', function () {
-        return view('dashboard');
-    })->middleware('role:admin,developer,operator')
+    // Dashboard utama
+    Route::get('/dashboard', [DashboardController::class, 'index'])
+        ->middleware('role:admin,developer,operator')
         ->name('dashboard');
 
     Route::post('/logout', [AuthController::class, 'logout'])
@@ -46,4 +48,5 @@ Route::middleware('auth')->group(function () {
         return 'Akses Operator berhasil.';
     })->middleware('role:operator')
         ->name('operator.index');
+
 });
