@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use App\Models\User;
 
 class PermintaanController extends Controller
 {
@@ -197,12 +198,11 @@ class PermintaanController extends Controller
 
     // Menampilkan detail permintaan
     
+    
     public function show(Permintaan $permintaan)
     {
-        // Memeriksa hak akses melihat detail
         Gate::authorize('view', $permintaan);
 
-        // Mengambil seluruh relasi yang dibutuhkan
         $permintaan->load([
             'perangkatDaerah',
             'pemohon',
@@ -211,11 +211,25 @@ class PermintaanController extends Controller
             'lampiran',
         ]);
 
-        // Mengirim data ke halaman detail
+        $daftarDeveloper = collect();
+
+        // Daftar developer hanya diperlukan saat persetujuan.
+        if (
+            auth()->user()->isAdmin()
+            && $permintaan->status === 'diverifikasi'
+        ) {
+            $daftarDeveloper = User::query()
+                ->where('peran', 'developer')
+                ->orderBy('name')
+                ->get(['id', 'name', 'username']);
+        }
+
         return view('permintaan.show', compact(
-            'permintaan'
+            'permintaan',
+            'daftarDeveloper'
         ));
     }
+
 
 
     // Menampilkan formulir edit permintaan

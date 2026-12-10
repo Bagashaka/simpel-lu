@@ -495,7 +495,90 @@
 
         </div>
 
-        {{-- Tempat aksi workflow tahap berikutnya --}}
+
+        {{-- Tindakan Permintaan --}}
+
+        <div class="card detail-card mb-4">
+
+            <div class="card-body p-3 p-md-4">
+
+                <h5 class="fw-semibold mb-3">
+                    <i class="bi bi-clipboard-check me-2"></i>
+                    Tindakan Permintaan
+                </h5>
+
+                @error('status')
+                    <div class="alert alert-danger small">
+                        {{ $message }}
+                    </div>
+                @enderror
+
+                @if($permintaan->status === 'selesai')
+
+                    <div class="alert alert-success mb-0 small">
+                        <i class="bi bi-check-circle me-1"></i>
+                        Permintaan telah selesai dikerjakan.
+                    </div>
+
+                @elseif($permintaan->status === 'ditolak')
+
+                    <div class="alert alert-danger mb-0 small">
+                        <i class="bi bi-x-circle me-1"></i>
+                        Permintaan telah ditolak.
+                        Alasan penolakan dapat dilihat pada riwayat status.
+                    </div>
+
+                @elseif(auth()->user()->isAdmin())
+
+                    @can('workflow', $permintaan)
+
+                        @include('permintaan._workflow-admin')
+
+                    @else
+
+                        <div class="alert alert-light border mb-0 small">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Permintaan telah ditugaskan kepada developer.
+                            Pantau perkembangan melalui riwayat status.
+                        </div>
+
+                    @endcan
+
+                @elseif(auth()->user()->isDeveloper())
+
+
+                    @if(
+                        auth()->user()->can('workflow', $permintaan)
+                        || auth()->user()->can('tambahCatatan', $permintaan)
+                    )
+
+                        @include('permintaan._workflow-developer')
+
+                    @else
+
+                        <div class="alert alert-light border mb-0 small">
+                            <i class="bi bi-info-circle me-1"></i>
+                            Tidak ada tindakan yang tersedia
+                            untuk permintaan ini.
+                        </div>
+
+                    @endif
+
+                @else
+
+                    <div class="alert alert-light border mb-0 small">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Perubahan status ditangani oleh admin
+                        dan developer yang ditugaskan.
+                        Pantau perkembangan melalui riwayat status.
+                    </div>
+
+                @endif
+
+            </div>
+
+        </div>
+
         <div class="card detail-card">
 
             <div class="card-body p-lg-4">
@@ -543,126 +626,7 @@
     {{-- Kolom riwayat status --}}
     <div class="col-12 col-xl-4">
 
-        <div class="card detail-card">
-
-            <div class="card-body p-lg-4">
-
-                <div class="d-flex justify-content-between
-                            align-items-center mb-4">
-
-                    <h2 class="h6 fw-bold mb-0">
-
-                        <i class="bi bi-clock-history me-1"></i>
-                        Riwayat Status
-
-                    </h2>
-
-                    <span class="badge bg-light text-dark border">
-
-                        {{ $permintaan->riwayatStatus->count() }}
-
-                    </span>
-
-                </div>
-
-                @if ($permintaan->riwayatStatus->isNotEmpty())
-
-                    <div class="timeline">
-
-                        @foreach ($permintaan->riwayatStatus as $riwayat)
-
-                            @php
-                                $statusRiwayat =
-                                    $statusConfig[$riwayat->status_ke]
-                                    ?? [
-                                        'label' => ucfirst($riwayat->status_ke),
-                                        'color' => '#64748b',
-                                        'bg' => '#f1f5f9',
-                                    ];
-                            @endphp
-
-                            <div class="timeline-item">
-
-                                <div class="timeline-dot"
-                                     style="background-color: {{ $statusRiwayat['color'] }};">
-                                </div>
-
-                                <div class="timeline-content">
-
-                                    <div class="fw-bold mb-1"
-                                         style="color: {{ $statusRiwayat['color'] }};">
-
-                                        {{ $statusRiwayat['label'] }}
-
-                                    </div>
-
-                                    <div class="timeline-date mb-2">
-
-                                        <i class="bi bi-calendar3 me-1"></i>
-
-                                        {{ $riwayat->waktu?->locale('id')->translatedFormat('d F Y, H:i') ?? '-' }}
-                                        WIB
-
-                                    </div>
-
-                                    <div class="small fw-semibold mb-2">
-
-                                        <i class="bi bi-person me-1"></i>
-
-                                        {{ $riwayat->user?->name ?? '-' }}
-
-                                    </div>
-
-                                    <div class="small text-muted mb-2">
-
-                                        @if ($riwayat->status_dari)
-
-                                            {{ $statusConfig[$riwayat->status_dari]['label'] ?? ucfirst($riwayat->status_dari) }}
-
-                                            <i class="bi bi-arrow-right mx-1"></i>
-
-                                            {{ $statusRiwayat['label'] }}
-
-                                        @else
-
-                                            Status awal permintaan
-
-                                        @endif
-
-                                    </div>
-
-                                    @if ($riwayat->catatan)
-
-                                        <div class="small border-top pt-2 mt-2"
-                                             style="white-space: pre-wrap; overflow-wrap: anywhere;">{{ $riwayat->catatan }}</div>
-
-                                    @endif
-
-                                </div>
-
-                            </div>
-
-                        @endforeach
-
-                    </div>
-
-                @else
-
-                    <div class="text-center text-muted py-4">
-
-                        <i class="bi bi-clock-history fs-1"></i>
-
-                        <p class="small mt-2 mb-0">
-                            Belum ada riwayat status.
-                        </p>
-
-                    </div>
-
-                @endif
-
-            </div>
-
-        </div>
+         @include('permintaan._riwayat-status')
 
     </div>
 

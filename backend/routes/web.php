@@ -1,18 +1,23 @@
 <?php
 
+use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PermintaanController;
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PermintaanWorkflowController;
 
-// Halaman utama
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+*/
+
 Route::get('/', function () {
     return redirect()->route('dashboard');
 });
 
-// Route untuk pengguna yang belum login
+// Route untuk pengguna yang belum login.
 Route::middleware('guest')->group(function () {
-
     Route::get('/login', [AuthController::class, 'showLogin'])
         ->name('login');
 
@@ -20,35 +25,57 @@ Route::middleware('guest')->group(function () {
         ->name('login.process');
 });
 
-// Route untuk pengguna yang sudah login
+// Route untuk pengguna yang sudah login.
 Route::middleware('auth')->group(function () {
 
-    // Dashboard
+    // Dashboard.
     Route::get('/dashboard', [DashboardController::class, 'index'])
         ->middleware('role:admin,developer,operator')
         ->name('dashboard');
 
-    // CRUD permintaan
+    // Workflow perubahan status.
+    Route::patch(
+        '/permintaan/{permintaan}/status',
+        [PermintaanWorkflowController::class, 'updateStatus']
+    )
+        ->middleware('role:admin,developer')
+        ->name('permintaan.update-status');
+
+    // Catatan progres developer.
+    Route::post(
+        '/permintaan/{permintaan}/catatan',
+        [PermintaanWorkflowController::class, 'storeCatatan']
+    )
+        ->middleware('role:developer')
+        ->name('permintaan.store-catatan');
+
+    // CRUD permintaan.
     Route::resource('permintaan', PermintaanController::class)
         ->parameters(['permintaan' => 'permintaan'])
         ->middleware('role:admin,developer,operator');
 
-    // Logout
+    // Logout.
     Route::post('/logout', [AuthController::class, 'logout'])
         ->name('logout');
 
-    // Route pengujian admin
+    // Route pengujian hak akses admin.
     Route::get('/admin', function () {
         return 'Akses Admin berhasil.';
-    })->middleware('role:admin')->name('admin.index');
+    })
+        ->middleware('role:admin')
+        ->name('admin.index');
 
-    // Route pengujian developer
+    // Route pengujian hak akses developer.
     Route::get('/developer', function () {
         return 'Akses Developer berhasil.';
-    })->middleware('role:developer')->name('developer.index');
+    })
+        ->middleware('role:developer')
+        ->name('developer.index');
 
-    // Route pengujian operator
+    // Route pengujian hak akses operator.
     Route::get('/operator', function () {
         return 'Akses Operator berhasil.';
-    })->middleware('role:operator')->name('operator.index');
+    })
+        ->middleware('role:operator')
+        ->name('operator.index');
 });
