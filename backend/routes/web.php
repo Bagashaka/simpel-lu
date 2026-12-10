@@ -5,6 +5,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\PermintaanController;
 use App\Http\Controllers\PermintaanWorkflowController;
+use App\Http\Controllers\PerangkatDaerahController;
+use App\Http\Controllers\UserController;
 
 /*
 |--------------------------------------------------------------------------
@@ -53,6 +55,26 @@ Route::middleware('auth')->group(function () {
     Route::resource('permintaan', PermintaanController::class)
         ->parameters(['permintaan' => 'permintaan'])
         ->middleware('role:admin,developer,operator');
+
+
+    // Master data khusus admin Diskominfo.
+    Route::middleware('role:admin')->group(function () {
+
+        Route::resource(
+            'perangkat-daerah',
+            PerangkatDaerahController::class
+        )
+            ->parameters([
+                'perangkat-daerah' => 'perangkatDaerah',
+            ])
+            ->except(['show']);
+
+        Route::resource(
+            'users',
+            UserController::class
+        )->except(['show']);
+
+    });
 
     // Logout.
     Route::post('/logout', [AuthController::class, 'logout'])
