@@ -2,48 +2,80 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
-use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var list<string>
-     */
     protected $fillable = [
         'name',
+        'username',
         'email',
         'password',
+        'peran',
+        'perangkat_daerah_id',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var list<string>
-     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    public function perangkatDaerah()
+    {
+        return $this->belongsTo(
+            PerangkatDaerah::class,
+            'perangkat_daerah_id'
+        );
+    }
+
+    public function permintaanDiajukan()
+    {
+        return $this->hasMany(
+            Permintaan::class,
+            'pemohon_id'
+        );
+    }
+
+    public function permintaanDitugaskan()
+    {
+        return $this->hasMany(
+            Permintaan::class,
+            'developer_id'
+        );
+    }
+
+    public function riwayatStatus()
+    {
+        return $this->hasMany(
+            RiwayatStatus::class,
+            'user_id'
+        );
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->peran === 'admin';
+    }
+
+    public function isDeveloper(): bool
+    {
+        return $this->peran === 'developer';
+    }
+
+    public function isOperator(): bool
+    {
+        return $this->peran === 'operator';
     }
 }
