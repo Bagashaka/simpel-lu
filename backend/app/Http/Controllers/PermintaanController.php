@@ -7,6 +7,8 @@ use App\Http\Requests\StorePermintaanRequest;
 use App\Http\Requests\UpdatePermintaanRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -293,34 +295,56 @@ class PermintaanController extends Controller
 
     // Menghapus permintaan
    
-    public function destroy(Permintaan $permintaan)
-    {
-        // Memeriksa hak akses penghapusan
+
+public function destroy(Permintaan $permintaan)
+{
+    Gate::authorize('delete', $permintaan);
+
+    $paths = DB::transaction(function () use ($permintaan) {
+
+        $permintaan = Permintaan::query()
+            ->lockForUpdate()
+            ->findOrFail($permintaan->id);
+
         Gate::authorize('delete', $permintaan);
 
-        $nomor = $permintaan->nomor;
+        $paths = $permintaan->lampiran()
+            ->pluck('path')
+            ->all();
 
-        DB::transaction(function () use ($permintaan) {
+        $permintaan->delete();
 
-            // Mengunci data selama proses penghapusan
-            $dataPermintaan = Permintaan::query()
-                ->lockForUpdate()
-                ->findOrFail($permintaan->id);
+        return $paths;
+    });
 
-            // Memeriksa kembali hak akses dan status terbaru
-            Gate::authorize('delete', $dataPermintaan);
+    foreach ($paths as $path) {
 
-            // Menghapus permintaan
-            $dataPermintaan->delete();
-        });
+        try {
 
-        return redirect()
-            ->route('permintaan.index')
-            ->with(
-                'success',
-                'Permintaan ' . $nomor .
-                ' berhasil dihapus.'
+            if (!Storage::disk('local')->delete($path)) {
+
+                Log::warning(
+                    'File lampiran gagal dihapus.',
+                    ['path' => $path]
+                );
+            }
+
+        } catch (\Throwable $e) {
+
+            Log::error(
+                'Terjadi kesalahan penghapusan lampiran.',
+                [
+                    'path' => $path,
+                    'error' => $e->getMessage(),
+                ]
             );
+        }
     }
+
+    return redirect()
+        ->route('permintaan.index')
+        ->with('success', 'Permintaan berhasil dihapus.');
+}
+
 
 }

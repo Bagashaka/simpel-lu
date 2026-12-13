@@ -7,6 +7,7 @@ use App\Http\Controllers\PermintaanController;
 use App\Http\Controllers\PermintaanWorkflowController;
 use App\Http\Controllers\PerangkatDaerahController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\LampiranController;
 
 /*
 |--------------------------------------------------------------------------
@@ -51,11 +52,32 @@ Route::middleware('auth')->group(function () {
         ->middleware('role:developer')
         ->name('permintaan.store-catatan');
 
+    // Pengelolaan lampiran permintaan.
+    Route::post(
+        '/permintaan/{permintaan}/lampiran',
+        [LampiranController::class, 'store']
+    )
+        ->middleware('role:operator')
+        ->name('lampiran.store');
+
+    Route::get(
+        '/permintaan/{permintaan}/lampiran/{lampiran}/download',
+        [LampiranController::class, 'download']
+    )
+        ->middleware('role:admin,developer,operator')
+        ->name('lampiran.download');
+
+    Route::delete(
+        '/permintaan/{permintaan}/lampiran/{lampiran}',
+        [LampiranController::class, 'destroy']
+    )
+        ->middleware('role:operator')
+        ->name('lampiran.destroy');
+
     // CRUD permintaan.
     Route::resource('permintaan', PermintaanController::class)
         ->parameters(['permintaan' => 'permintaan'])
         ->middleware('role:admin,developer,operator');
-
 
     // Master data khusus admin Diskominfo.
     Route::middleware('role:admin')->group(function () {
